@@ -15,9 +15,9 @@ Projektets sökväg är `/handelsekollen/`. Vid byte av projektnamn behöver `ba
 
 ## Så hålls sidan aktuell
 
-GitHub Pages serverar statiska filer och kan inte köra den ursprungliga serverdelen. I denna version hämtar GitHub Actions alla 21 RSS-flöden, bygger datafiler och publicerar sajten. Schemat begär en körning var femte minut, förskjutet från hel timme. GitHub kan fördröja eller hoppa över schemalagda körningar. I publika projekt kan scheman stängas av efter 60 dagar utan aktivitet; de kan återaktiveras under Actions.
+GitHub Pages serverar statiska filer och kan inte köra den ursprungliga serverdelen. I denna version hämtar GitHub Actions alla 21 RSS-flöden, bygger datafiler och publicerar sajten. Schemat begär en körning var 20:e minut, vid minut 03, 23 och 43 varje timme. GitHub kan fördröja eller hoppa över schemalagda körningar. I publika projekt kan scheman stängas av efter 60 dagar utan aktivitet; de kan återaktiveras under Actions.
 
-En öppen sida kontrollerar nya datafiler var femte minut. **Hämta senaste** hämtar senast publicerade data; knappen startar inte en GitHub-körning. Datum och klockslag visar när uppgifterna hämtades från Polisen. Om data är äldre än 20 minuter visas en fördröjningsvarning.
+En öppen sida kontrollerar nya datafiler var 20:e minut. **Hämta senaste** hämtar senast publicerade data; knappen startar inte en GitHub-körning. Datum och klockslag visar när uppgifterna hämtades från Polisen. Om data är äldre än 45 minuter visas en fördröjningsvarning.
 
 Vid fel i ett enskilt flöde används senast lyckade hämtning, om en sådan finns i GitHubs cache. Flödet markeras som otillgängligt. Om alla flöden misslyckas avbryts publiceringen och den tidigare sajten ligger kvar. Cache är en hjälp vid avbrott, inte permanent lagring. Inga historiska händelseregister byggs upp.
 
