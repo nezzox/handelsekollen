@@ -1,0 +1,54 @@
+name: Uppdatera händelser och publicera
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '3-58/5 * * * *'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache/restore@v4
+        with:
+          path: .feed-cache
+          key: rss-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: rss-
+      - name: Installera beroenden
+        run: npm ci
+      - name: Hämta alla 21 händelseflöden
+        run: npm run fetch:feeds
+      - name: Kontrollera RSS-tolkning
+        run: npm test
+      - name: Bygg webbplatsen
+        run: npm run build
+      - uses: actions/cache/save@v4
+        with:
+          path: .feed-cache
+          key: rss-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+      - name: Publicera på GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

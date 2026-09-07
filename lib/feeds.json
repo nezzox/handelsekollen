@@ -1,0 +1,86 @@
+[
+  {
+    "name": "Blekinge",
+    "url": "https://polisen.se/aktuellt/rss/blekinge/handelser-rss---blekinge/"
+  },
+  {
+    "name": "Dalarna",
+    "url": "https://polisen.se/aktuellt/rss/dalarna/handelser-rss---dalarna/"
+  },
+  {
+    "name": "Gotland",
+    "url": "https://polisen.se/aktuellt/rss/gotland/handelser-rss---gotland/"
+  },
+  {
+    "name": "Gävleborg",
+    "url": "https://polisen.se/aktuellt/rss/gavleborg/handelser-rss---gavleborg/"
+  },
+  {
+    "name": "Halland",
+    "url": "https://polisen.se/aktuellt/rss/halland/handelser-rss---halland/"
+  },
+  {
+    "name": "Jämtland",
+    "url": "https://polisen.se/aktuellt/rss/jamtland/handelser-rss---jamtland/"
+  },
+  {
+    "name": "Jönköpings län",
+    "url": "https://polisen.se/aktuellt/rss/jonkopings-lan/handelser-rss---jonkoping/"
+  },
+  {
+    "name": "Kalmar län",
+    "url": "https://polisen.se/aktuellt/rss/kalmar-lan/handelser-rss---kalmar-lan/"
+  },
+  {
+    "name": "Kronoberg",
+    "url": "https://polisen.se/aktuellt/rss/kronoberg/handelser-rss---kronoberg/"
+  },
+  {
+    "name": "Norrbotten",
+    "url": "https://polisen.se/aktuellt/rss/norrbotten/handelser-rss---norrbotten/"
+  },
+  {
+    "name": "Skåne",
+    "url": "https://polisen.se/aktuellt/rss/skane/handelser-rss---skane/"
+  },
+  {
+    "name": "Stockholms län",
+    "url": "https://polisen.se/aktuellt/rss/stockholms-lan/handelser-rss---stockholms-lan/"
+  },
+  {
+    "name": "Södermanland",
+    "url": "https://polisen.se/aktuellt/rss/sodermanland/handelser-rss---sodermanland/"
+  },
+  {
+    "name": "Uppsala län",
+    "url": "https://polisen.se/aktuellt/rss/uppsala-lan/handelser-rss---uppsala-lan/"
+  },
+  {
+    "name": "Värmland",
+    "url": "https://polisen.se/aktuellt/rss/varmland/handelser-rss---varmland/"
+  },
+  {
+    "name": "Västerbotten",
+    "url": "https://polisen.se/aktuellt/rss/vasterbotten/handelser-rss---vasterbotten/"
+  },
+  {
+    "name": "Västernorrland",
+    "url": "https://polisen.se/aktuellt/rss/vasternorrland/handelser-rss---vasternorrland/"
+  },
+  {
+    "name": "Västmanland",
+    "url": "https://polisen.se/aktuellt/rss/vastmanland/handelser-rss---vastmanland/"
+  },
+  {
+    "name": "Västra Götaland",
+    "url": "https://polisen.se/aktuellt/rss/vastra-gotaland/handelser-rss---vastra-gotaland/"
+  },
+  {
+    "name": "Örebro län",
+    "url": "https://polisen.se/aktuellt/rss/orebro-lan/handelser-rss---orebro-lan/"
+  },
+  {
+    "name": "Östergötland",
+    "url": "https://polisen.se/aktuellt/rss/ostergotland/handelser-rss---ostergotland/"
+  }
+]
