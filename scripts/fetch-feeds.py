@@ -6,6 +6,7 @@ from urllib.request import Request, urlopen
 import json
 import subprocess
 import xml.etree.ElementTree as ET
+from enrich_bodies import enrich_bodies
 
 ROOT = Path(__file__).resolve().parent.parent
 FEEDS = json.loads((ROOT / "lib/feeds.json").read_text())
@@ -51,6 +52,7 @@ with ThreadPoolExecutor(max_workers=6) as executor:
     results = list(executor.map(fetch_feed, enumerate(FEEDS)))
 if not any(success for _, _, success in results):
     raise SystemExit("All feeds failed: stop deployment and keep the previously published site.")
+enrich_bodies(results, CACHE)
 for index, result, _ in results:
     (OUTPUT / f"{index}.json").write_text(json.dumps(result, ensure_ascii=False))
 print(f"Completed: {sum(success for _, _, success in results)}/{len(FEEDS)} feeds")

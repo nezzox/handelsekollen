@@ -17,7 +17,7 @@ Projektets sökväg är `/handelsekollen/`. Vid byte av projektnamn behöver `ba
 
 GitHub Pages serverar statiska filer och kan inte köra den ursprungliga serverdelen. I denna version hämtar GitHub Actions alla 21 RSS-flöden, bygger datafiler och publicerar sajten. Schemat begär en körning var femte minut, förskjutet från hel timme. GitHub kan fördröja eller hoppa över schemalagda körningar. I publika projekt kan scheman stängas av efter 60 dagar utan aktivitet; de kan återaktiveras under Actions.
 
-En öppen sida kontrollerar nya datafiler var femte minut. **Uppdatera** hämtar senast publicerade data; knappen startar inte en GitHub-körning. Datum och klockslag visar när uppgifterna hämtades från Polisen. Om data är äldre än 20 minuter visas en fördröjningsvarning.
+En öppen sida kontrollerar nya datafiler var femte minut. **Hämta senaste** hämtar senast publicerade data; knappen startar inte en GitHub-körning. Datum och klockslag visar när uppgifterna hämtades från Polisen. Om data är äldre än 20 minuter visas en fördröjningsvarning.
 
 Vid fel i ett enskilt flöde används senast lyckade hämtning, om en sådan finns i GitHubs cache. Flödet markeras som otillgängligt. Om alla flöden misslyckas avbryts publiceringen och den tidigare sajten ligger kvar. Cache är en hjälp vid avbrott, inte permanent lagring. Inga historiska händelseregister byggs upp.
 
@@ -50,3 +50,11 @@ Viktiga filer:
 - `.github/workflows/pages.yml`: schemalagd hämtning, tester, bygge och publicering.
 
 Genererade filer, beroenden, cache och hemligheter ska inte checkas in. Google Drive-kopian är en källkodsbackup. Ursprungliga Sites-versionen är separat och har inte ändrats av denna anpassning.
+
+## Brödtext på korten
+
+Händelsernas fullständiga brödtext hämtas från polisens originalsidor och visas direkt på korten med styckeindelning. Endast innehållet i artikelns textfält används; menyer, sidfot och metadata inkluderas inte. Texten visas som vanlig text, inte som exekverbar HTML.
+
+Texterna cachelagras i `.feed-cache/bodies.json` och hämtas om när RSS-rubriken eller sammanfattningen ändras. Sex hämtningar körs samtidigt med en total tidsbudget på sju minuter. Första hämtningen kan kräva flera körningar för de cirka 4 000 äldre händelserna; nyast prioriteras och resterande texter fylls på automatiskt. Vid fel visas en kort notis och länken till Polisen. Cache för händelser som inte längre finns i RSS-flödena tas bort.
+
+Test av extraheringen: `python3 -m unittest discover -s tests -p 'test_*.py'`.

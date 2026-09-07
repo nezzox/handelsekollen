@@ -1,4 +1,4 @@
-export type PoliceEvent = { title: string; description: string; category: string; place: string; region: string; url: string; publishedAt: string; updated: boolean };
+export type PoliceEvent = { title: string; description: string; category: string; place: string; region: string; url: string; publishedAt: string; updated: boolean; body?: string[]; bodyStatus?: "ready" | "pending" | "unavailable" };
 function decode(value: string) {
   return value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&#(x[\da-f]+|\d+);/gi, (_, n: string) => {
     const code = n[0].toLowerCase() === "x" ? parseInt(n.slice(1),16) : parseInt(n,10);

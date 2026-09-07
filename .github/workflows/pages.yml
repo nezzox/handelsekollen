@@ -15,7 +15,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -39,6 +39,8 @@ jobs:
         run: npm run fetch:feeds
       - name: Kontrollera RSS-tolkning
         run: npm test
+      - name: Kontrollera artikeltexter
+        run: python3 -m unittest discover -s tests -p 'test_*.py'
       - name: Bygg webbplatsen
         run: npm run build
       - uses: actions/cache/save@v4
