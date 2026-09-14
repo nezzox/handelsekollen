@@ -6,3 +6,6 @@ public/data/
 .env*
 
 __pycache__/
+server/node_modules
+server/.env
+*.sqlite*

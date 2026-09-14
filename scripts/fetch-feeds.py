@@ -4,15 +4,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 import json
+import os
 import subprocess
 import xml.etree.ElementTree as ET
 from enrich_bodies import enrich_bodies
 
 ROOT = Path(__file__).resolve().parent.parent
 FEEDS = json.loads((ROOT / "lib/feeds.json").read_text())
-CACHE = ROOT / ".feed-cache"
-OUTPUT = ROOT / "public/data"
-CACHE.mkdir(exist_ok=True)
+CACHE = Path(os.environ.get("FEED_CACHE_DIR", str(ROOT / ".feed-cache")))
+OUTPUT = Path(os.environ.get("FEED_OUTPUT_DIR", str(ROOT / "public/data")))
+CACHE.mkdir(parents=True, exist_ok=True)
 OUTPUT.mkdir(parents=True, exist_ok=True)
 
 def fetch_feed(pair):

@@ -4,7 +4,7 @@ Polisens händelser från alla 21 län, med samma gränssnitt som Sites-versione
 
 ## GitHub Pages
 
-Detta är en fristående GitHub Pages-version. Den behöver inga externa servrar, åtkomstnycklar eller koppling till den privata Sites-adressen.
+Detta är en fristående GitHub Pages-version. Grundversionen behöver ingen extern server. Pushnotiser och oberoende uppdateringar kräver den separata serverdelen nedan.
 
 1. Skapa det publika projektet `handelsekollen` på kontot `nezzox` och lägg filerna i grenen `main`.
 2. Öppna **Settings → Pages → Build and deployment → Source** och välj **GitHub Actions**.
@@ -58,3 +58,17 @@ Händelsernas fullständiga brödtext hämtas från polisens originalsidor och v
 Texterna cachelagras i `.feed-cache/bodies.json` och hämtas om när RSS-rubriken eller sammanfattningen ändras. Sex hämtningar körs samtidigt med en total tidsbudget på sju minuter. Första hämtningen kan kräva flera körningar för de cirka 4 000 äldre händelserna; nyast prioriteras och resterande texter fylls på automatiskt. Vid fel visas en kort notis och länken till Polisen. Cache för händelser som inte längre finns i RSS-flödena tas bort.
 
 Test av extraheringen: `python3 -m unittest discover -s tests -p 'test_*.py'`.
+
+## Webbapp och ortsbevakning
+
+Sajten har manifest, ikoner, service worker och en installationsknapp. Chromium visar sin installationsdialog när webbläsaren tillåter den. På iPhone/iPad visas instruktioner för Dela → Lägg till på hemskärmen. Installerat läge döljer förslaget. Stängt installationsförslag döljs i sju dagar. Vald ort sparas lokalt och kan delas med `?ort=Linköping`. Offline visas en anslutningssida; gamla data maskeras inte som färska.
+
+Knappen **Få pushnotiser vid händelser** visas när en ort är vald. Den är tills vidare avstängd med förklaring: serverdelen har ännu inte driftsatts. När `VITE_API_URL` pekar på den verifierade servern aktiveras anslutningen. Notistillstånd begärs enbart vid knapptryck. Ett lyckat serversvar krävs innan bevakningen visas som aktiv. En ort per enhet; byte av ort ersätter bevakningen, och den kan stängas av. iOS/iPadOS kräver installerad webbapp och stöd för Web Push (16.4+).
+
+### Faktiskt uppmätt GitHub-schema
+
+Kontroll 14 september 2026: de 47 schemalagda körningarna sedan 7 september lyckades, men körningarna startade ungefär var 2–5 timme trots begärt 20-minutersschema. Att bara ändra cron till längre intervall är inte en verifierad lösning. Schemat och den ärliga åldersvarningen behålls som reserv tills en separat hämtare är i drift.
+
+### Separat server (förberedd, inte driftsatt)
+
+`server/` innehåller en Node 24-tjänst med SQLite, standardbiblioteket `web-push`, beständig RSS/artikelcache och återkommande hämtning. Se [server/README.md](server/README.md) för drift, hemligheter, tester och aktivering. Koden kan köras i en container hos valfri driftleverantör med beständig disk och HTTPS. GitHub Pages ligger kvar som sajtens adress.

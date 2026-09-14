@@ -14,3 +14,11 @@
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .event-body{font-size:16px;line-height:1.75;color:#40515a;overflow-wrap:anywhere;margin-top:17px}.event-body:empty{display:none}.event-body p{margin:0 0 13px}.event-body p:last-child{margin-bottom:0}.body-note{font-size:13px;line-height:1.5;color:#768278;margin:15px 0 0}.event-source{border-top:1px solid #edf1f0;margin-top:18px;padding-top:13px}.event-source a{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#39705c}.event-source a:hover{text-decoration:underline}
+
+.app-install,.place-watch{margin-top:18px;padding:18px;border:1px solid #dce5df;border-radius:12px;background:#eef4ed;position:relative}
+.app-install strong{display:block;padding-right:22px;font-size:15px;color:#183c36}
+.app-install p,.place-watch p{font-size:13px;line-height:1.55;color:#53645e;margin:9px 0 0}
+.app-action{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:12px;margin-top:12px;background:#183c36;color:#fff;border-radius:8px;font-size:14px;line-height:1.4;text-align:center;cursor:pointer}
+.app-action:disabled{opacity:.55;cursor:default}.place-watch .app-action{margin-top:0}
+.install-dismiss{position:absolute;right:10px;top:10px;padding:7px;color:#53645e;cursor:pointer}
+.app-action:focus-visible,.install-dismiss:focus-visible{outline:3px solid #719b59;outline-offset:3px}
