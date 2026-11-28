@@ -1,6 +1,6 @@
 # Händelsekollen
 
-Polisens händelser från alla 21 län, med samma gränssnitt som Sites-versionen och ett sökfält för ort. Skriv minst två bokstäver för högst tio förslag. Utan ortsfilter visas alla hämtade händelser, utan dubbletter.
+Polisens nationella händelsenotiser, med samma gränssnitt som Sites-versionen och ett sökfält för ort. Skriv minst två bokstäver för högst tio förslag. Utan ortsfilter visas alla hämtade händelser, utan dubbletter.
 
 ## GitHub Pages
 
@@ -15,17 +15,15 @@ Projektets sökväg är `/handelsekollen/`. Vid byte av projektnamn behöver `ba
 
 ## Så hålls sidan aktuell
 
-GitHub Pages serverar statiska filer och kan inte köra den ursprungliga serverdelen. I denna version hämtar GitHub Actions alla 21 RSS-flöden, bygger datafiler och publicerar sajten. Schemat begär en körning var 20:e minut, vid minut 03, 23 och 43 varje timme. GitHub kan fördröja eller hoppa över schemalagda körningar. I publika projekt kan scheman stängas av efter 60 dagar utan aktivitet; de kan återaktiveras under Actions.
+GitHub Pages serverar statiska filer och kan inte köra den ursprungliga serverdelen. I denna version hämtar GitHub Actions Polisens händelse-API en gång per körning, bygger en gemensam datafil och publicerar sajten. Schemat begär en körning var 20:e minut, vid minut 03, 23 och 43 varje timme. GitHub kan fördröja eller hoppa över schemalagda körningar. I publika projekt kan scheman stängas av efter 60 dagar utan aktivitet; de kan återaktiveras under Actions.
 
 En öppen sida kontrollerar nya datafiler var 20:e minut. **Hämta senaste** hämtar senast publicerade data; knappen startar inte en GitHub-körning. Datum och klockslag visar när uppgifterna hämtades från Polisen. Om data är äldre än 45 minuter visas en fördröjningsvarning.
 
-Vid fel i ett enskilt flöde används senast lyckade hämtning, om en sådan finns i GitHubs cache. Flödet markeras som otillgängligt. Om alla flöden misslyckas avbryts publiceringen och den tidigare sajten ligger kvar. Cache är en hjälp vid avbrott, inte permanent lagring. Inga historiska händelseregister byggs upp.
+Om API-hämtningen misslyckas avbryts publiceringen och den tidigare sajten ligger kvar med sin befintliga tidsstämpel. Ett 404-svar stoppar fortsatta anrop via en markör i hämtarens beständiga tillstånd eller GitHubs cache. Stoppa schemat och verifiera endpointen innan markören återställs.
 
 ## Källa och begränsningar
 
-[Polisens lokala RSS-flöden](https://polisen.se/Aktuellt/RSS/Lokala-RSS-floden/).
-
-Enbart händelseflöden ingår, inte nyheter, pressmeddelanden eller lediga jobb. RSS innehåller ett begränsat urval av polisens arbete och är inte ett komplett brottsregister. Ortsnamnet hämtas från händelsens rubrik. Saknas ort används länet. Länssammanfattningar delas inte upp på enskilda kommuner. Tider visas i svensk tid. Händelser länkar till polisens original.
+[Polisens officiella händelse-API](https://polisen.se/om-polisen/om-webbplatsen/oppna-data/api-over-polisens-handelser/) innehåller de senaste 500 händelsenotiserna i hela landet. Det är ett urval, inte ett fullständigt brottsregister. Händelsekort visar Polisens sammanfattning och länkar till originalnotisen. Inga artikelsidor hämtas för fulltext. Ort väljs från API:ets angivna kommun eller från rubriken om API:et anger ett län. Länsuppgifter utan en angiven ort tillskrivs inte någon enskild kommun. Tider visas i svensk tid.
 
 ## Utveckling
 
@@ -44,20 +42,10 @@ Viktiga filer:
 
 - `app/page.tsx`: gränssnitt, ortssökning och uppdatering.
 - `app/globals.css`: formgivning för mobil och dator.
-- `lib/feeds.json`: de 21 verifierade RSS-adresserna.
-- `lib/rss.ts`: säker tolkning av polisens RSS-format.
 - `scripts/fetch-feeds.py`: hämtning, felhantering och datafiler.
-- `.github/workflows/pages.yml`: schemalagd hämtning, tester, bygge och publicering.
+- `.github/workflows/police-api-pages.yml`: schemalagd hämtning, tester, bygge och publicering.
 
 Genererade filer, beroenden, cache och hemligheter ska inte checkas in. Google Drive-kopian är en källkodsbackup. Ursprungliga Sites-versionen är separat och har inte ändrats av denna anpassning.
-
-## Brödtext på korten
-
-Händelsernas fullständiga brödtext hämtas från polisens originalsidor och visas direkt på korten med styckeindelning. Endast innehållet i artikelns textfält används; menyer, sidfot och metadata inkluderas inte. Texten visas som vanlig text, inte som exekverbar HTML.
-
-Texterna cachelagras i `.feed-cache/bodies.json` och hämtas om när RSS-rubriken eller sammanfattningen ändras. Sex hämtningar körs samtidigt med en total tidsbudget på sju minuter. Första hämtningen kan kräva flera körningar för de cirka 4 000 äldre händelserna; nyast prioriteras och resterande texter fylls på automatiskt. Vid fel visas en kort notis och länken till Polisen. Cache för händelser som inte längre finns i RSS-flödena tas bort.
-
-Test av extraheringen: `python3 -m unittest discover -s tests -p 'test_*.py'`.
 
 ## Webbapp och ortsbevakning
 
@@ -71,4 +59,4 @@ Kontroll 14 september 2026: de 47 schemalagda körningarna sedan 7 september lyc
 
 ### Separat server (förberedd, inte driftsatt)
 
-`server/` innehåller en Node 24-tjänst med SQLite, standardbiblioteket `web-push`, beständig RSS/artikelcache och återkommande hämtning. Se [server/README.md](server/README.md) för drift, hemligheter, tester och aktivering. Koden kan köras i en container hos valfri driftleverantör med beständig disk och HTTPS. GitHub Pages ligger kvar som sajtens adress.
+`server/` innehåller en Node 24-tjänst med SQLite, standardbiblioteket `web-push`, senast hämtade API-data och återkommande hämtning. Se [server/README.md](server/README.md) för drift, hemligheter, tester och aktivering. Koden kan köras i en container hos valfri driftleverantör med beständig disk och HTTPS. GitHub Pages ligger kvar som sajtens adress.

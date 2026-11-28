@@ -10,7 +10,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "fetch:feeds": "python3 scripts/fetch-feeds.py",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "python3 -m unittest discover -s tests && node --test server/model.test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

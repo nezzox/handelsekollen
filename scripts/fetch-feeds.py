@@ -1,59 +1,79 @@
-"""Fetch only the configured police RSS sources; keep last good data per feed."""
-from concurrent.futures import ThreadPoolExecutor
+"""Fetch one shared snapshot from the official Police events API."""
 from datetime import datetime, timezone
-from pathlib import Path
-from urllib.request import Request, urlopen
 import json
 import os
-import subprocess
-import xml.etree.ElementTree as ET
-from enrich_bodies import enrich_bodies
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.parse import urljoin, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parent.parent
-FEEDS = json.loads((ROOT / "lib/feeds.json").read_text())
-CACHE = Path(os.environ.get("FEED_CACHE_DIR", str(ROOT / ".feed-cache")))
-OUTPUT = Path(os.environ.get("FEED_OUTPUT_DIR", str(ROOT / "public/data")))
-CACHE.mkdir(parents=True, exist_ok=True)
-OUTPUT.mkdir(parents=True, exist_ok=True)
+API = "https://polisen.se/api/events"
+MAX_BYTES = 2_000_000
 
-def fetch_feed(pair):
-    index, feed = pair
-    path = CACHE / f"{index}.json"
-    error = None
-    for _ in range(2):
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def parse_events(payload):
+    if not isinstance(payload, list) or not payload:
+        raise ValueError("Expected a non-empty Police API list")
+    events, ids, urls = [], set(), set()
+    for item in payload:
         try:
-            req = Request(feed["url"], headers={"Accept": "application/rss+xml", "User-Agent": "Handelsekollen/1.0 (RSS reader)"})
-            with urlopen(req, timeout=30) as response:
-                data = response.read(5_000_001)
-            if len(data) > 5_000_000:
-                raise ValueError("RSS response too large")
-            root = ET.fromstring(data)
-            if root.tag != "rss" or root.find("channel") is None:
-                raise ValueError("Invalid RSS response")
-            # Reuse precisely the same parser as the original application.
-            process = subprocess.run(
-                ["node", "--experimental-strip-types", "scripts/parse-feed.mjs", feed["name"]],
-                input=data, capture_output=True, cwd=ROOT, check=True,
-            )
-            events = json.loads(process.stdout)
-            if len(events) != len(root.findall("./channel/item")):
-                raise ValueError("Some RSS entries could not be parsed")
-            result = {"events": events, "fetchedAt": datetime.now(timezone.utc).isoformat(), "failed": False}
-            path.write_text(json.dumps(result, ensure_ascii=False))
-            print(f"OK {feed['name']}: {len(events)}", flush=True)
-            return index, result, True
-        except Exception as exc:
-            error = type(exc).__name__
-    result = json.loads(path.read_text()) if path.exists() else {"events": [], "fetchedAt": None}
-    result["failed"] = True
-    print(f"FAILED {feed['name']}: {error}; retaining last successful data", flush=True)
-    return index, result, False
+            event_id = item["id"]
+            title, summary, category = (item[k].strip() for k in ("name", "summary", "type"))
+            date = datetime.strptime(item["datetime"], "%Y-%m-%d %H:%M:%S %z")
+            location = item["location"]["name"].strip()
+            url = urljoin(API, item["url"].strip())
+            parts = urlsplit(url)
+            if (type(event_id) is not int or event_id <= 0 or not title or not category or not location
+                    or date.tzinfo is None or parts.scheme != "https" or parts.netloc != "polisen.se"
+                    or not parts.path.startswith("/aktuellt/handelser/")):
+                raise ValueError("Invalid Police API entry")
+        except (AttributeError, KeyError, TypeError, ValueError) as error:
+            raise ValueError("Malformed Police API entry; keeping the previous snapshot") from error
+        if event_id in ids or url in urls:
+            continue
+        ids.add(event_id)
+        urls.add(url)
+        # County-level API locations can have a municipality in the headline.
+        prefix, separator, suffix = title.rpartition(", ")
+        place = suffix.strip() if location.casefold().endswith(" län") and separator and "," in prefix else location
+        events.append(dict(title=title, description=summary, category=category,
+                           place=place or location, region=location, url=url,
+                           publishedAt=date.astimezone(timezone.utc).isoformat(),
+                           updated=title.casefold().startswith("uppdaterad ")))
+    return sorted(events, key=lambda e: e["publishedAt"], reverse=True)
 
-with ThreadPoolExecutor(max_workers=6) as executor:
-    results = list(executor.map(fetch_feed, enumerate(FEEDS)))
-if not any(success for _, _, success in results):
-    raise SystemExit("All feeds failed: stop deployment and keep the previously published site.")
-enrich_bodies(results, CACHE)
-for index, result, _ in results:
-    (OUTPUT / f"{index}.json").write_text(json.dumps(result, ensure_ascii=False))
-print(f"Completed: {sum(success for _, _, success in results)}/{len(FEEDS)} feeds")
+
+def main():
+    marker = Path(os.environ.get("FEED_STATE_DIR", ROOT / ".feed-cache")) / "events-not-found"
+    if marker.exists():
+        raise SystemExit("Polisens API har svarat 404. Automatisk hämtning är stoppad.")
+    req = Request(API, headers={"Accept": "application/json",
+                                "User-Agent": "Handelsekollen/2.0 (+https://nezzox.github.io/handelsekollen/)"})
+    try:
+        with build_opener(NoRedirect).open(req, timeout=30) as response:
+            raw = response.read(MAX_BYTES + 1)
+    except HTTPError as error:
+        if error.code == 404:
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.touch()
+        raise
+    if len(raw) > MAX_BYTES:
+        raise ValueError("Police API response too large")
+    events = parse_events(json.loads(raw))
+    output = Path(os.environ.get("FEED_OUTPUT_DIR", ROOT / "public/data"))
+    output.mkdir(parents=True, exist_ok=True)
+    temp = output / "events.json.tmp"
+    temp.write_text(json.dumps(dict(events=events, fetchedAt=datetime.now(timezone.utc).isoformat()),
+                               ensure_ascii=False), encoding="utf-8")
+    temp.replace(output / "events.json")
+    print(f"Polisens API: {len(events)} aktuella notiser.")
+
+
+if __name__ == "__main__":
+    main()

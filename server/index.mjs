@@ -14,13 +14,12 @@ webpush.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,p
 await mkdir(storage,{recursive:true});
 const data=resolve(storage,'feeds');
 const state=model(resolve(storage,'watches.sqlite'));
-let feeds=new Map(), places=new Set(), lastSuccess=null;
+let feed=null, places=new Set(), lastSuccess=null;
 async function readFeeds() {
-  const next=new Map();
-  for(let i=0;i<21;i++) { try { next.set(i,JSON.parse(await readFile(resolve(data,`${i}.json`),'utf8'))); } catch { /* Partial initial failure is reported by the feed API. */ } }
-  if (!next.size) throw Error('No feeds');
-  feeds=next; places=new Set([...feeds.values()].flatMap(feed=>feed.events.map(e=>e.place)));
-  return [...new Map([...feeds.values()].flatMap(feed=>feed.events).map(e=>[e.url,e])).values()];
+  const next=JSON.parse(await readFile(resolve(data,'events.json'),'utf8'));
+  places=new Set(next.events.map(e=>e.place));
+  feed=next;
+  return next.events;
 }
 // Never initialize a new installation from old data before its first successful fetch.
 try { await readFeeds(); } catch {}
@@ -28,7 +27,7 @@ async function refresh() {
   const started=Date.now();
   try {
     await new Promise((done,fail) => {
-      const child=spawn('python3',['scripts/fetch-feeds.py'],{cwd:root,env:{...process.env,FEED_CACHE_DIR:resolve(storage,'cache'),FEED_OUTPUT_DIR:data},stdio:'inherit'});
+      const child=spawn('python3',['scripts/fetch-feeds.py'],{cwd:root,env:{...process.env,FEED_STATE_DIR:resolve(storage,'api-state'),FEED_OUTPUT_DIR:data},stdio:'inherit'});
       const timeout=setTimeout(()=>child.kill('SIGKILL'),12*60*1000);
       child.on('error',error=>{clearTimeout(timeout);fail(error);});
       child.on('exit',code=>{clearTimeout(timeout);code===0?done():fail(Error('Feed collection failed'));});
@@ -52,9 +51,8 @@ const server=createServer(async(req,res)=> {
   if(req.method==='OPTIONS'){res.writeHead(204);return res.end();}
   const path=new URL(req.url,'http://localhost').pathname;
   if(req.method==='GET' && path==='/health') return reply(lastSuccess?200:503,{lastSuccess});
-  if(req.method==='GET' && path==='/config') return reply(state.ready()&&feeds.size?200:503,{publicKey:process.env.VAPID_PUBLIC_KEY});
-  if(req.method==='GET' && /^\/data\/\d+\.json$/.test(path)) {
-    const feed=feeds.get(Number(path.match(/\d+/)[0]));
+  if(req.method==='GET' && path==='/config') return reply(state.ready()&&feed?200:503,{publicKey:process.env.VAPID_PUBLIC_KEY});
+  if(req.method==='GET' && path==='/data/events.json') {
     return reply(feed?200:503,feed || {error:'Feed not ready'});
   }
   if(path!=='/subscription') return reply(404,{error:'Not found'});
@@ -71,7 +69,7 @@ const server=createServer(async(req,res)=> {
   limits.set(ip,bucket);
   for(const [key,value] of limits) if(value.until<Date.now()) limits.delete(key);
   try {
-    if(!state.ready() || !feeds.size) return reply(503,{error:'Initial feed collection in progress'});
+    if(!state.ready() || !feed) return reply(503,{error:'Initial feed collection in progress'});
     if(!req.headers['content-type']?.startsWith('application/json')) return reply(415,{error:'JSON required'});
     let raw='';
     for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>8192){reply(413,{error:'Too large'});req.destroy();return;}}

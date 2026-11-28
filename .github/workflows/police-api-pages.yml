@@ -1,4 +1,4 @@
-name: Uppdatera händelser och publicera
+name: Publicera Händelsekollen från Polisens API
 on:
   push:
     branches: [main]
@@ -23,32 +23,29 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: npm ci
+      - run: npm test
       - uses: actions/cache/restore@v4
+        id: police-stop
         with:
-          path: .feed-cache
-          key: rss-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: rss-
-      - name: Installera beroenden
-        run: npm ci
-      - name: Hämta alla 21 händelseflöden
+          path: .feed-cache/events-not-found
+          key: police-events-http-404-v1
+      - name: Hämta Polisens aktuella notiser
         run: npm run fetch:feeds
-      - name: Kontrollera RSS-tolkning
-        run: npm test
-      - name: Kontrollera artikeltexter
-        run: python3 -m unittest discover -s tests -p 'test_*.py'
+      - uses: actions/cache/save@v4
+        if: ${{ failure() && steps.police-stop.outputs.cache-hit != 'true' && hashFiles('.feed-cache/events-not-found') != '' }}
+        with:
+          path: .feed-cache/events-not-found
+          key: police-events-http-404-v1
       - name: Bygg webbplatsen
         env:
           VITE_API_URL: ${{ vars.VITE_API_URL }}
         run: npm run build
-      - uses: actions/cache/save@v4
-        with:
-          path: .feed-cache
-          key: rss-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
